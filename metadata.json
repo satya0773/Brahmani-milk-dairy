@@ -1,0 +1,6 @@
+{
+  "name": "Brahmani Milk Dairy, Gundau",
+  "description": "Brahmani Milk Dairy, Gundau – Complete Offline Milk Dairy Management Software.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

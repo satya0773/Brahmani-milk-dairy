@@ -1,0 +1,19 @@
+{
+  "appId": "com.brahmanidairy.gundau",
+  "appName": "Brahmani Milk Dairy, Gundau",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#F4F7F6",
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "Filesystem": {
+      "iosIsDocumentPickerEnabled": true
+    }
+  }
+}
