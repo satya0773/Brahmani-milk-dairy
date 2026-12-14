@@ -13,9 +13,11 @@ jobs:
       - name: Unzip and Push
         run: |
           for f in *.zip; do unzip -o "$f" && rm -f "$f"; done
+          mkdir -p saved_workflows
+          find .github/workflows -type f ! -name "unzip.yml" -exec mv {} saved_workflows/ \;
+          git checkout -- .github/workflows/unzip.yml
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add .
           git commit -m "Extract Android project" || echo "No changes"
           git push
-          
