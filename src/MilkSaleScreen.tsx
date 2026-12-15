@@ -1,362 +1,454 @@
-.bmd-screen {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  background: linear-gradient(180deg, #b8f2cc 0%, #8be3ac 100%);
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  color: #111;
-  user-select: none;
-  box-sizing: border-box;
+import React, { useState, useRef } from 'react';
+import './MilkSaleScreen.css';
+
+interface SaleEntry {
+  srNo: number;
+  code: string;
+  customerName: string;
+  city: string;
+  type: 'B' | 'C' | 'SP';
+  litre: number;
+  fat: number;
+  kFat: number;
+  lr: number;
+  snf: number;
+  rate: number;
+  amount: number;
 }
 
-/* HEADER */
-.bmd-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: linear-gradient(90deg, #19803d 0%, #3cb35a 50%, #7ad156 100%);
-  padding: 6px 14px;
-  border-bottom: 2px solid #0e5c29;
-  color: #fff;
-}
+const INITIAL_ENTRIES: SaleEntry[] = [
+  { srNo: 1, code: '6', customerName: 'Maji Pawar', city: 'Gundau', type: 'SP', litre: 475.0, fat: 0.0, kFat: 0.0, lr: 29, snf: 7.8, rate: 72.0, amount: 34200.0 },
+  { srNo: 2, code: '43', customerName: 'Devaram Mokhatra', city: 'Gundau', type: 'SP', litre: 241.0, fat: 0.0, kFat: 0.0, lr: 27, snf: 7.4, rate: 70.0, amount: 16870.0 },
+  { srNo: 3, code: '6', customerName: 'Maji Pawar', city: 'Gundau', type: 'B', litre: 93.0, fat: 5.5, kFat: 5.12, lr: 28, snf: 8.8, rate: 51.15, amount: 4756.95 },
+  { srNo: 4, code: '43', customerName: 'Devaram Mokhatra', city: 'Gundau', type: 'B', litre: 38.0, fat: 5.8, kFat: 2.2, lr: 28, snf: 8.9, rate: 53.94, amount: 2049.72 },
+];
 
-.bmd-header-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+export default function MilkSaleScreen({ onExit }: { onExit?: () => void }) {
+  const [date, setDate] = useState('2026-12-11');
+  const [shift, setShift] = useState<'Morning' | 'Evening'>('Morning');
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [city, setCity] = useState('');
+  const [commission, setCommission] = useState('');
+  const [litreRate, setLitreRate] = useState('');
 
-.bmd-splash-badge {
-  background: #fff;
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-}
+  const [milkType, setMilkType] = useState<'B' | 'C' | 'SP'>('B');
+  const [litre, setLitre] = useState('');
+  const [fat, setFat] = useState('');
+  const [lr, setLr] = useState('');
+  const [snf, setSnf] = useState('');
+  const [rate, setRate] = useState('');
 
-.bmd-brand-title {
-  font-size: 18px;
-  font-weight: 700;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.4);
-}
+  const [entries, setEntries] = useState<SaleEntry[]>(INITIAL_ENTRIES);
+  const [selectedRow, setSelectedRow] = useState<number | null>(null);
 
-.bmd-header-center {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
+  const codeRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const litreRef = useRef<HTMLInputElement>(null);
+  const fatRef = useRef<HTMLInputElement>(null);
+  const lrRef = useRef<HTMLInputElement>(null);
+  const snfRef = useRef<HTMLInputElement>(null);
+  const rateRef = useRef<HTMLInputElement>(null);
 
-.bmd-title-pill {
-  background: linear-gradient(180deg, #13783b 0%, #094d23 100%);
-  padding: 4px 28px;
-  border-radius: 10px;
-  font-size: 22px;
-  font-weight: 800;
-  border: 1px solid #6be08e;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
-}
+  const numLitre = parseFloat(litre) || 0;
+  const numFat = parseFloat(fat) || 0;
+  const numRate = parseFloat(rate) || parseFloat(litreRate) || 0;
+  const calculatedAmount = +(numLitre * numRate).toFixed(2);
+  const calculatedKFat = +((numLitre * numFat) / 100).toFixed(2);
 
-.bmd-header-right {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
+  const handleKeyDown = (
+    e: React.KeyboardEvent<HTMLInputElement>,
+    nextRef?: React.RefObject<HTMLInputElement | null>,
+    isLast?: boolean
+  ) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (isLast) {
+        handleSave();
+      } else if (nextRef?.current) {
+        nextRef.current.focus();
+      }
+    }
+  };
 
-.bmd-cows {
-  font-size: 22px;
-}
+  const handleSave = () => {
+    if (!code || !name || numLitre <= 0) return;
 
-.bmd-win-controls {
-  display: flex;
-  gap: 4px;
-}
+    const newEntry: SaleEntry = {
+      srNo: entries.length + 1,
+      code,
+      customerName: name,
+      city,
+      type: milkType,
+      litre: numLitre,
+      fat: numFat,
+      kFat: calculatedKFat,
+      lr: parseFloat(lr) || 0,
+      snf: parseFloat(snf) || 0,
+      rate: numRate,
+      amount: calculatedAmount,
+    };
 
-.win-btn {
-  width: 28px;
-  height: 22px;
-  border: 1px solid #fff;
-  border-radius: 4px;
-  color: #fff;
-  font-weight: bold;
-  cursor: pointer;
-}
+    setEntries([...entries, newEntry]);
+    setCode('');
+    setName('');
+    setLitre('');
+    setFat('');
+    setLr('');
+    setSnf('');
+    setRate('');
+    codeRef.current?.focus();
+  };
 
-.win-min { background: #28a745; }
-.win-max { background: #007bff; }
-.win-close { background: #dc3545; }
+  const handleDelete = () => {
+    if (selectedRow === null) return;
+    const updated = entries
+      .filter((item) => item.srNo !== selectedRow)
+      .map((item, idx) => ({ ...item, srNo: idx + 1 }));
+    setEntries(updated);
+    setSelectedRow(null);
+  };
 
-/* UPPER GRID */
-.bmd-upper-grid {
-  display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: 8px;
-  padding: 6px 10px;
-}
+  const getSummary = (t: 'B' | 'C' | 'SP') => {
+    const filtered = entries.filter((e) => e.type === t);
+    const totalL = filtered.reduce((acc, cur) => acc + cur.litre, 0);
+    const totalKFat = filtered.reduce((acc, cur) => acc + cur.kFat, 0);
+    const totalAmt = filtered.reduce((acc, cur) => acc + cur.amount, 0);
+    return {
+      litre: totalL.toFixed(1),
+      kFat: totalKFat.toFixed(2),
+      amount: totalAmt.toFixed(2),
+      cust: filtered.length,
+    };
+  };
 
-/* LEFT FORM CARD */
-.bmd-form-card {
-  background: #d7f7e3;
-  border: 2px solid #5bc47d;
-  border-radius: 8px;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
-}
+  const buffSummary = getSummary('B');
+  const cowSummary = getSummary('C');
+  const spSummary = getSummary('SP');
 
-.bmd-form-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+  const grandLitre = entries.reduce((a, b) => a + b.litre, 0).toFixed(1);
+  const grandKFat = entries.reduce((a, b) => a + b.kFat, 0).toFixed(2);
+  const grandAmount = entries.reduce((a, b) => a + b.amount, 0).toFixed(2);
+  const avgFat = entries.length
+    ? (entries.reduce((a, b) => a + b.fat, 0) / entries.length).toFixed(1)
+    : '0.0';
 
-.bmd-label {
-  width: 65px;
-  color: #0b3d91;
-  font-weight: 700;
-  font-size: 15px;
-}
+  return (
+    <div className="bmd-screen">
+      <header className="bmd-header">
+        <div className="bmd-header-left">
+          <div className="bmd-splash-badge">🥛</div>
+          <span className="bmd-brand-title">Brahmani Milk Dairy, Gundau</span>
+        </div>
 
-.bmd-sub-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #111;
-}
+        <div className="bmd-header-center">
+          <span className="bmd-leaf">🌿</span>
+          <div className="bmd-title-pill">Milk Sale</div>
+          <span className="bmd-leaf">🌿</span>
+        </div>
 
-.bmd-input {
-  height: 28px;
-  border: 1px solid #59a874;
-  border-radius: 4px;
-  padding: 0 8px;
-  font-size: 14px;
-  font-weight: 600;
-  background: #fff;
-}
+        <div className="bmd-header-right">
+          <span className="bmd-cows">🐄🐄</span>
+          <div className="bmd-win-controls">
+            <button className="win-btn win-min" title="Minimize">—</button>
+            <button className="win-btn win-max" title="Maximize">□</button>
+            <button className="win-btn win-close" onClick={onExit} title="Close">✕</button>
+          </div>
+        </div>
+      </header>
 
-.bmd-input:focus {
-  outline: 2px solid #0066ff;
-  background: #fffbe6;
-}
+      <div className="bmd-upper-grid">
+        <section className="bmd-form-card">
+          <div className="bmd-form-row">
+            <label className="bmd-label">Date:</label>
+            <input
+              type="date"
+              className="bmd-input bmd-date-input"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+            <label className="bmd-check-label">
+              <input
+                type="checkbox"
+                checked={shift === 'Morning'}
+                onChange={() => setShift('Morning')}
+              />
+              Morning
+            </label>
+            <label className="bmd-check-label">
+              <input
+                type="checkbox"
+                checked={shift === 'Evening'}
+                onChange={() => setShift('Evening')}
+              />
+              Evening
+            </label>
+          </div>
 
-.bmd-date-input { width: 135px; }
-.bmd-code-input { width: 135px; }
-.bmd-name-input { flex: 1; }
-.bmd-city-input { width: 115px; }
-.bmd-tiny-input { width: 52px; }
+          <div className="bmd-form-row">
+            <label className="bmd-label">Code:</label>
+            <input
+              ref={codeRef}
+              type="text"
+              className="bmd-input bmd-code-input"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              onKeyDown={(e) => handleKeyDown(e, nameRef)}
+            />
+          </div>
 
-.bmd-check-label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-}
+          <div className="bmd-form-row">
+            <label className="bmd-label">Name:</label>
+            <input
+              ref={nameRef}
+              type="text"
+              className="bmd-input bmd-name-input"
+              placeholder="Customer Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => handleKeyDown(e, litreRef)}
+            />
+          </div>
 
-/* PINK ENTRY STRIP */
-.bmd-entry-strip {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 2px;
-}
+          <div className="bmd-form-row bmd-compact-row">
+            <label className="bmd-label">City:</label>
+            <input
+              type="text"
+              className="bmd-input bmd-city-input"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+            />
+            <span className="bmd-sub-label">Commission</span>
+            <input
+              type="text"
+              className="bmd-input bmd-tiny-input"
+              value={commission}
+              onChange={(e) => setCommission(e.target.value)}
+            />
+            <span className="bmd-sub-label">Litre Rate</span>
+            <input
+              type="text"
+              className="bmd-input bmd-tiny-input"
+              value={litreRate}
+              onChange={(e) => setLitreRate(e.target.value)}
+            />
+          </div>
 
-.bmd-entry-strip th {
-  background: #f4c6de;
-  border: 1px solid #c996b1;
-  padding: 4px;
-  font-size: 13px;
-  font-weight: 700;
-}
+          <table className="bmd-entry-strip">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Litre</th>
+                <th>Fat</th>
+                <th>L.R.</th>
+                <th>S.N.F.</th>
+                <th>Rate</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <select
+                    value={milkType}
+                    onChange={(e) => setMilkType(e.target.value as 'B' | 'C' | 'SP')}
+                  >
+                    <option value="B">B</option>
+                    <option value="C">C</option>
+                    <option value="SP">SP</option>
+                  </select>
+                </td>
+                <td>
+                  <input
+                    ref={litreRef}
+                    type="number"
+                    value={litre}
+                    onChange={(e) => setLitre(e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(e, fatRef)}
+                  />
+                </td>
+                <td>
+                  <input
+                    ref={fatRef}
+                    type="number"
+                    value={fat}
+                    onChange={(e) => setFat(e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(e, lrRef)}
+                  />
+                </td>
+                <td>
+                  <input
+                    ref={lrRef}
+                    type="number"
+                    value={lr}
+                    onChange={(e) => setLr(e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(e, snfRef)}
+                  />
+                </td>
+                <td>
+                  <input
+                    ref={snfRef}
+                    type="number"
+                    value={snf}
+                    onChange={(e) => setSnf(e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(e, rateRef)}
+                  />
+                </td>
+                <td>
+                  <input
+                    ref={rateRef}
+                    type="number"
+                    value={rate}
+                    onChange={(e) => setRate(e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(e, undefined, true)}
+                  />
+                </td>
+                <td className="bmd-amount-cell">
+                  {calculatedAmount > 0 ? calculatedAmount.toFixed(2) : ''}
+                </td>
+              </tr>
+            </tbody>
+          </table>
 
-.bmd-entry-strip td {
-  background: #fff;
-  border: 1px solid #b5c9bd;
-  padding: 0;
-  height: 28px;
-}
+          <div className="bmd-btn-row">
+            <button className="bmd-action-btn" onClick={handleSave}>Save</button>
+            <button className="bmd-action-btn" onClick={handleDelete}>Delete</button>
+            <button className="bmd-action-btn" onClick={() => window.print()}>Duplicate Slip</button>
+            <button className="bmd-action-btn" onClick={onExit}>Exit</button>
+          </div>
+        </section>
 
-.bmd-entry-strip input,
-.bmd-entry-strip select {
-  width: 100%;
-  height: 26px;
-  border: none;
-  text-align: center;
-  font-size: 14px;
-  font-weight: 600;
-  box-sizing: border-box;
-}
+        <section className="bmd-right-stack">
+          <div className="bmd-preview-box">
+            <table className="bmd-preview-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Party</th>
+                  <th>Litre</th>
+                  <th>Fat</th>
+                  <th>Rate</th>
+                  <th>Amount</th>
+                  <th>B/C</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[0, 1, 2, 3].map((idx) => {
+                  const item = entries[entries.length - 1 - idx];
+                  return (
+                    <tr key={idx}>
+                      <td>{item ? date : '\u00A0'}</td>
+                      <td>{item ? item.customerName : ''}</td>
+                      <td>{item ? item.litre.toFixed(1) : ''}</td>
+                      <td>{item ? item.fat.toFixed(1) : ''}</td>
+                      <td>{item ? item.rate.toFixed(2) : ''}</td>
+                      <td>{item ? item.amount.toFixed(2) : ''}</td>
+                      <td>{item ? item.type : ''}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
-.bmd-amount-cell {
-  text-align: right !important;
-  padding-right: 6px !important;
-  font-weight: 700;
-  color: #0b3d91;
-}
+          <div className="bmd-tunk-box">
+            <div className="bmd-tunk-header">
+              <span>Tunk Detail</span>
+              <span>Total Fat : {avgFat}</span>
+            </div>
+            <table className="bmd-tunk-table">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Litre</th>
+                  <th>K.Fat</th>
+                  <th>Amount</th>
+                  <th>Cust</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="tunk-label">Buffalow</td>
+                  <td>{buffSummary.litre}</td>
+                  <td>{buffSummary.kFat}</td>
+                  <td>{buffSummary.amount}</td>
+                  <td>{buffSummary.cust}</td>
+                </tr>
+                <tr>
+                  <td className="tunk-label">Cow</td>
+                  <td>{cowSummary.litre}</td>
+                  <td>{cowSummary.kFat}</td>
+                  <td>{cowSummary.amount}</td>
+                  <td>{cowSummary.cust}</td>
+                </tr>
+                <tr>
+                  <td className="tunk-label">SP</td>
+                  <td>{spSummary.litre}</td>
+                  <td>{spSummary.kFat}</td>
+                  <td>{spSummary.amount}</td>
+                  <td>{spSummary.cust}</td>
+                </tr>
+                <tr className="tunk-total-row">
+                  <td>Total :</td>
+                  <td>{grandLitre}</td>
+                  <td>{grandKFat}</td>
+                  <td>{grandAmount}</td>
+                  <td>{entries.length}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
 
-/* ACTION BUTTONS */
-.bmd-btn-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-top: 4px;
-}
+      <section className="bmd-main-table-wrap">
+        <table className="bmd-main-table">
+          <thead>
+            <tr>
+              <th>Sr.No.</th>
+              <th>Code</th>
+              <th>Customer Name</th>
+              <th>Litre</th>
+              <th>Fat</th>
+              <th>K.Fat</th>
+              <th>L.R.</th>
+              <th>S.N.F.</th>
+              <th>Rate</th>
+              <th>Amount</th>
+              <th>B/C</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((row) => (
+              <tr
+                key={row.srNo}
+                className={selectedRow === row.srNo ? 'bmd-row-selected' : ''}
+                onClick={() => setSelectedRow(row.srNo)}
+              >
+                <td>{row.srNo}</td>
+                <td>{row.code}</td>
+                <td className="text-left">{row.customerName}</td>
+                <td>{row.litre.toFixed(1)}</td>
+                <td>{row.fat.toFixed(1)}</td>
+                <td>{row.kFat.toFixed(2)}</td>
+                <td>{row.lr}</td>
+                <td>{row.snf.toFixed(1)}</td>
+                <td>{row.rate.toFixed(2)}</td>
+                <td>{row.amount.toFixed(2)}</td>
+                <td>{row.type}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
 
-.bmd-action-btn {
-  background: linear-gradient(180deg, #b8f0c8 0%, #7cd996 100%);
-  border: 1px solid #3c9e58;
-  border-radius: 6px;
-  padding: 6px 4px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #000;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-}
-
-.bmd-action-btn:active {
-  transform: translateY(1px);
-}
-
-/* RIGHT STACK */
-.bmd-right-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.bmd-preview-box {
-  background: #fff;
-  border: 1px solid #4d8a64;
-}
-
-.bmd-preview-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.bmd-preview-table th {
-  background: #cde3d4;
-  border: 1px solid #8eb39b;
-  padding: 4px;
-  font-weight: 700;
-}
-
-.bmd-preview-table td {
-  border: 1px solid #d5e3da;
-  padding: 3px 6px;
-  text-align: center;
-  height: 21px;
-}
-
-/* TUNK DETAIL */
-.bmd-tunk-box {
-  border: 1px solid #0052cc;
-  background: #fcfdc4;
-}
-
-.bmd-tunk-header {
-  display: flex;
-  justify-content: space-between;
-  background: #0066ff;
-  color: #fff;
-  font-weight: 700;
-  font-size: 15px;
-  padding: 4px 10px;
-}
-
-.bmd-tunk-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13.5px;
-}
-
-.bmd-tunk-table th {
-  background: #f2f56c;
-  border: 1px solid #c7ca52;
-  padding: 3px;
-  font-weight: 700;
-}
-
-.bmd-tunk-table td {
-  border: 1px solid #d6d979;
-  padding: 3px 6px;
-  text-align: center;
-  font-weight: 600;
-}
-
-.tunk-label {
-  text-align: left !important;
-  padding-left: 10px !important;
-}
-
-.tunk-total-row td {
-  color: #e60000;
-  font-weight: 800;
-  background: #fff9b0;
-}
-
-/* MAIN BOTTOM CUSTOMER TABLE */
-.bmd-main-table-wrap {
-  flex: 1;
-  margin: 0 10px;
-  background: #fff;
-  border: 2px solid #0d6b38;
-  overflow-x: auto;
-}
-
-.bmd-main-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13.5px;
-}
-
-.bmd-main-table th {
-  background: #0d6b38;
-  color: #fff;
-  padding: 5px 6px;
-  border: 1px solid #1b8a4d;
-  font-weight: 700;
-}
-
-.bmd-main-table td {
-  padding: 4px 6px;
-  border: 1px solid #c5ded0;
-  text-align: center;
-  font-weight: 600;
-}
-
-.bmd-main-table tbody tr:nth-child(even) {
-  background: #edf7f1;
-}
-
-.bmd-row-selected {
-  background: #ffeaa7 !important;
-}
-
-.text-left {
-  text-align: left !important;
-  padding-left: 10px !important;
-}
-
-/* FOOTER */
-.bmd-footer {
-  margin-top: 6px;
-  background: linear-gradient(90deg, #167a3c 0%, #36b057 50%, #167a3c 100%);
-  padding: 6px 0;
-}
-
-.bmd-red-ribbon {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: linear-gradient(90deg, #c91414 0%, #e01b1b 75%, transparent 100%);
-  color: #fff;
-  padding: 4px 20px;
-  font-weight: 800;
-  font-size: 15px;
+      <footer className="bmd-footer">
+        <div className="bmd-red-ribbon">
+          <span className="bmd-manual-tag">■ MANUAL RATE</span>
+          <span className="bmd-footer-title">Brahmani Milk Dairy, Gundau</span>
+          <span className="bmd-footer-spacer"></span>
+        </div>
+      </footer>
+    </div>
+  );
 }
