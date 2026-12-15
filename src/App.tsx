@@ -18,12 +18,12 @@ import { ReportsHub } from './components/ReportsHub';
 import { SettingsScreen } from './components/SettingsScreen';
 import { StandardReports } from './components/StandardReports';
 import { TraderEntry } from './components/TraderEntry';
+import MilkSaleScreen from './MilkSaleScreen';
 import {
   DEFAULT_APP_SETTINGS,
   deleteCustomer,
   deleteCustomerPayment,
   deletePurchase,
-  deleteSale,
   deleteTrader,
   getAllCustomerPayments,
   getAllCustomerPurchaseRates,
@@ -42,7 +42,6 @@ import {
   saveCustomerSaleRate,
   saveMonthlyAdjustment,
   savePurchase,
-  saveSale,
   saveTrader,
 } from './db/dairyDb';
 import {
@@ -152,6 +151,10 @@ export default function App() {
     );
   }
 
+  if (route === 'milk-sale') {
+    return <MilkSaleScreen onExit={() => setRoute('dashboard')} />;
+  }
+
   return (
     <AppShell
       currentRoute={route}
@@ -225,35 +228,6 @@ export default function App() {
           onDeleteEntry={async (id) => {
             await deletePurchase(id);
             setPurchases(await getAllPurchases());
-          }}
-          onSavePurchaseRate={async (rate) => {
-            await saveCustomerPurchaseRate(rate);
-            setPurchaseRates(await getAllCustomerPurchaseRates());
-          }}
-          onSaveSaleRate={async (rate) => {
-            await saveCustomerSaleRate(rate);
-            setSaleRates(await getAllCustomerSaleRates());
-          }}
-          onExit={() => setRoute('dashboard')}
-        />
-      )}
-
-      {route === 'milk-sale' && (
-        <MilkTransactionWorkspace
-          mode="sale"
-          settings={settings}
-          customers={customers}
-          traders={traders}
-          purchaseRates={purchaseRates}
-          saleRates={saleRates}
-          entries={sales}
-          onSaveEntry={async (entry) => {
-            await saveSale(entry);
-            setSales(await getAllSales());
-          }}
-          onDeleteEntry={async (id) => {
-            await deleteSale(id);
-            setSales(await getAllSales());
           }}
           onSavePurchaseRate={async (rate) => {
             await saveCustomerPurchaseRate(rate);
